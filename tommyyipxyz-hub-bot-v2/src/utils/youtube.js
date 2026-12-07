@@ -344,10 +344,14 @@ async function wasVideoAlreadyPosted(discordChannel, videoId) {
 }
 
 function notificationMention(
-  { isLive = false } = {},
+  { channelId, isLive = false } = {},
   env = process.env
 ) {
   if (isLive) {
+    if (channelId === DEFAULT_HUNTER_CHANNEL_ID) {
+      return { suffix: '', allowedMentions: { parse: [] } };
+    }
+
     return {
       suffix: ' @everyone',
       allowedMentions: { parse: ['everyone'] },
