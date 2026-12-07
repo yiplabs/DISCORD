@@ -43,8 +43,8 @@ The durable production settings are:
 - `DVC_API_URL` — the DVC website origin.
 - `DISCORD_BOT_XP_SECRET` — the same server-to-server secret configured on
   the DVC API.
-- Every detected live stream from either watched creator pings `@everyone`.
-  Regular uploads never ping `@everyone`.
+- Tommy's live announcements ping `@everyone`. Hunter's live announcements
+  and regular uploads do not ping `@everyone`.
 
 `/setnotify` writes to local SQLite and is only a fallback. Railway containers
 can lose that file during a redeploy, so production should use
@@ -68,7 +68,5 @@ belong in Railway Variables or a local untracked `.env` file.
 The original bot contained a command that could delete every server channel
 and recreate the server. That command is no longer part of the production
 command bundle. The restart-unsafe giveaway command is also excluded until it
-has durable state and an audit trail. Live YouTube announcements always
-mention `@everyone`; regular uploads never do. An optional
-`YOUTUBE_MENTION_ROLE_ID` can notify an opt-in role for uploads without changing
-the live-stream policy.
+has durable state and an audit trail. The optional `YOUTUBE_MENTION_ROLE_ID`
+can notify an opt-in role for uploads. Hunter's live announcements have mentions disabled.

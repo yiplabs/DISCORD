@@ -263,7 +263,7 @@ test('does not promote an offline watched video through a page-global legacy fla
   assert.equal(live, null);
 });
 
-test('routes a current YouTube live RSS entry only through the live everyone message', async () => {
+test('routes a current YouTube live RSS entry only through the live announcement without a ping', async () => {
   const liveVideo = {
     videoId: 'knJJJmNjOB4',
     title: 'Day 52: Can 3 AI Agents Launch a Startup Live?',
@@ -304,14 +304,15 @@ test('routes a current YouTube live RSS entry only through the live everyone mes
   );
 
   assert.equal(sent.length, 1);
-  assert.match(sent[0].content, /IS LIVE.*@everyone/);
+  assert.match(sent[0].content, /IS LIVE/);
+  assert.doesNotMatch(sent[0].content, /@everyone/);
   assert.doesNotMatch(sent[0].content, /NEW VIDEO/);
-  assert.deepEqual(sent[0].allowedMentions, { parse: ['everyone'] });
+  assert.deepEqual(sent[0].allowedMentions, { parse: [] });
   assert.equal(stateStore.snapshot().last_video_id, liveVideo.videoId);
   assert.equal(stateStore.snapshot().last_live_id, liveVideo.videoId);
 });
 
-test('upgrades a previously posted upload to one live everyone alert', async () => {
+test('upgrades a previously posted upload to one live announcement', async () => {
   const stateStore = createStateStore({
     guild_id: 'dvc-guild',
     yt_channel_id: HUNTER.channelId,
@@ -362,8 +363,9 @@ test('upgrades a previously posted upload to one live everyone alert', async () 
   );
 
   assert.equal(sent.length, 1);
-  assert.match(sent[0].content, /IS LIVE.*@everyone/);
-  assert.deepEqual(sent[0].allowedMentions, { parse: ['everyone'] });
+  assert.match(sent[0].content, /IS LIVE/);
+  assert.doesNotMatch(sent[0].content, /@everyone/);
+  assert.deepEqual(sent[0].allowedMentions, { parse: [] });
   assert.equal(stateStore.snapshot().last_live_id, FRESH_LIVE.videoId);
 
   await withCleanYoutubeEnv(() =>
@@ -416,8 +418,9 @@ test('repairs a live stream that legacy state marked handled after an upload pos
   );
 
   assert.equal(sent.length, 1);
-  assert.match(sent[0].content, /IS LIVE.*@everyone/);
-  assert.deepEqual(sent[0].allowedMentions, { parse: ['everyone'] });
+  assert.match(sent[0].content, /IS LIVE/);
+  assert.doesNotMatch(sent[0].content, /@everyone/);
+  assert.deepEqual(sent[0].allowedMentions, { parse: [] });
 
   await withCleanYoutubeEnv(() =>
     checkChannel(null, 'dvc-guild', discordChannel, HUNTER, dependencies)
@@ -610,7 +613,7 @@ test('does not mass-mention the server for uploads by default', () =>
     assert.deepEqual(sent[0].allowedMentions, { parse: [] });
   }));
 
-test('mass-mentions the server for every watched live event without configuration', () =>
+test('keeps Hunter live events quiet and pings the server for Tommy live events', () =>
   withCleanYoutubeEnv(async () => {
     for (const watchedChannel of [TOMMY, HUNTER]) {
       const stateStore = createStateStore({
@@ -638,13 +641,20 @@ test('mass-mentions the server for every watched live event without configuratio
 
       assert.equal(sent.length, 1);
       assert.match(sent[0].content, /IS LIVE/);
-      assert.equal(sent[0].content.includes('@everyone'), true);
-      assert.deepEqual(sent[0].allowedMentions, { parse: ['everyone'] });
+      const shouldPing = watchedChannel === TOMMY;
+      assert.equal(
+        sent[0].content.includes('@everyone'),
+        shouldPing,
+        watchedChannel.handle
+      );
+      assert.deepEqual(sent[0].allowedMentions, {
+        parse: shouldPing ? ['everyone'] : [],
+      });
       assert.match(sent[0].embeds[0].data.footer.text, /Live Stream/);
     }
   }));
 
-test('live everyone ping takes precedence over a configured notification role', () =>
+test('keeps Hunter live announcements quiet even with a configured upload role', () =>
   withCleanYoutubeEnv(async () => {
     process.env.YOUTUBE_MENTION_ROLE_ID = '123456789012345678';
 
@@ -666,9 +676,9 @@ test('live everyone ping takes precedence over a configured notification role', 
     });
 
     assert.equal(sent.length, 1);
-    assert.equal(sent[0].content.includes('@everyone'), true);
+    assert.equal(sent[0].content.includes('@everyone'), false);
     assert.equal(sent[0].content.includes('<@&123456789012345678>'), false);
-    assert.deepEqual(sent[0].allowedMentions, { parse: ['everyone'] });
+    assert.deepEqual(sent[0].allowedMentions, { parse: [] });
   }));
 
 test('never mass-mentions regular uploads through the legacy broad switch', () =>
